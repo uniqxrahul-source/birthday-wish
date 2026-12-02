@@ -143,54 +143,77 @@
       </div>
     </section>
 
-    <!-- STAGE 2: Starlight Constellation Sequence Puzzle -->
-    <section class="page-view constellation-section container" id="page-2" data-page="2" aria-labelledby="constellation-heading" hidden>
-      <div class="constellation-stage">
+    <!-- STAGE 2: Glowing Birthday Date Dial Lock (09 : 07 : 2001) -->
+    <section class="page-view date-lock-section container" id="page-2" data-page="2" aria-labelledby="date-lock-heading" hidden>
+      <div class="date-lock-stage">
         <div class="fl stage-emblem" aria-hidden="true">
           <svg viewBox="0 0 120 80">
-            <path pathLength="1" d="M18 58 L32 28 L52 44 L60 16 L68 44 L88 28 L102 58 Z" />
-            <circle pathLength="1" cx="60" cy="16" r="4" />
-            <circle pathLength="1" cx="32" cy="28" r="3" />
-            <circle pathLength="1" cx="88" cy="28" r="3" />
+            <rect pathLength="1" x="28" y="34" width="64" height="36" rx="8" />
+            <path pathLength="1" d="M42 34 V24 A18 18 0 0 1 78 24 V34" />
+            <circle pathLength="1" cx="60" cy="52" r="5" />
           </svg>
         </div>
 
         <div class="section-header">
-          <span class="mono-label section-kicker">STAGE 02 / STARLIGHT CONSTELLATION</span>
-          <h2 id="constellation-heading">Connect all 7 stars in order</h2>
+          <span class="mono-label section-kicker">STAGE 02 / BIRTHDAY DATE LOCK</span>
+          <h2 id="date-lock-heading">Set the glowing dials to the special date</h2>
           <p class="section-desc">
-            Tap numbered stars 1 through 7 in sequence to draw the glowing birthday crown and unlock the next stage.
+            Adjust Day, Month, and Year (DD : MM : YYYY) using the arrows or typing directly to unlock the next stage.
           </p>
         </div>
 
-        <div class="constellation-progress" id="constellation-status" aria-live="polite">
-          0 / 7 stars connected...
+        <div class="date-lock-progress" id="date-lock-status" aria-live="polite">
+          0 / 3 dials aligned — target DD : MM : YYYY
         </div>
 
-        <div class="constellation-board" id="constellation-board" role="group" aria-label="Connect stars 1 through 7">
-          <svg class="constellation-svg" id="constellation-svg" viewBox="0 0 420 260" preserveAspectRatio="none" aria-hidden="true">
-            <defs>
-              <filter id="star-glow" filterUnits="userSpaceOnUse" x="-40" y="-40" width="500" height="340">
-                <feGaussianBlur stdDeviation="3.2" result="blur" />
-                <feMerge>
-                  <feMergeNode in="blur" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-            </defs>
-          </svg>
-          <div class="constellation-stars" id="constellation-stars"></div>
+        <div class="date-vault" id="date-vault" role="group" aria-label="Birthday date dial lock">
+          <div class="dial-grid">
+            <div class="dial-card" id="dial-card-day" data-dial="day">
+              <span class="dial-unit mono-label">DAY</span>
+              <button type="button" class="dial-btn" data-dial="day" data-delta="1" aria-label="Increase day">▲</button>
+              <input type="text" inputmode="numeric" maxlength="2" class="dial-input" id="dial-day-input" aria-label="Day value" value="07" />
+              <button type="button" class="dial-btn" data-dial="day" data-delta="-1" aria-label="Decrease day">▼</button>
+              <span class="dial-match mono-label" id="dial-day-badge">ADJUST</span>
+            </div>
+
+            <span class="dial-colon" aria-hidden="true">:</span>
+
+            <div class="dial-card" id="dial-card-month" data-dial="month">
+              <span class="dial-unit mono-label">MONTH</span>
+              <button type="button" class="dial-btn" data-dial="month" data-delta="1" aria-label="Increase month">▲</button>
+              <input type="text" inputmode="numeric" maxlength="2" class="dial-input" id="dial-month-input" aria-label="Month value" value="05" />
+              <button type="button" class="dial-btn" data-dial="month" data-delta="-1" aria-label="Decrease month">▼</button>
+              <span class="dial-match mono-label" id="dial-month-badge">ADJUST</span>
+            </div>
+
+            <span class="dial-colon" aria-hidden="true">:</span>
+
+            <div class="dial-card" id="dial-card-year" data-dial="year">
+              <span class="dial-unit mono-label">YEAR</span>
+              <button type="button" class="dial-btn" data-dial="year" data-delta="1" aria-label="Increase year">▲</button>
+              <input type="text" inputmode="numeric" maxlength="4" class="dial-input dial-input--year" id="dial-year-input" aria-label="Year value" value="1999" />
+              <button type="button" class="dial-btn" data-dial="year" data-delta="-1" aria-label="Decrease year">▼</button>
+              <span class="dial-match mono-label" id="dial-year-badge">ADJUST</span>
+            </div>
+          </div>
         </div>
 
-        <div class="constellation-controls">
-          <button type="button" class="ghost-btn" id="reset-constellation-btn">
-            <span>Reset Stars ↺</span>
+        <div class="date-lock-controls">
+          <button type="button" class="secondary-btn" id="peek-date-btn">
+            <span>Show Target Date</span>
+          </button>
+          <button type="button" class="ghost-btn" id="reset-date-lock-btn">
+            <span>Reset Dials ↺</span>
           </button>
         </div>
 
+        <p class="date-hint-pill mono-label" id="date-hint-pill" hidden>
+          TARGET: 09 : 07 : 2001
+        </p>
+
         <div class="stage-next-bar">
           <button type="button" class="primary-btn stage-next-btn" id="next-from-2" data-next-page="3" disabled>
-            <span>Connect all 7 stars to continue</span>
+            <span>Align all 3 dials to continue</span>
           </button>
         </div>
       </div>
@@ -331,10 +354,15 @@
             <input type="text" id="input-age" maxlength="6" placeholder="e.g. 25" />
           </label>
           <label class="field">
-            <span>From (Sender)</span>
-            <input type="text" id="input-sender" maxlength="36" placeholder="e.g. Alex" />
+            <span>Date Lock (DD:MM:YYYY)</span>
+            <input type="text" id="input-dob" maxlength="10" placeholder="09:07:2001" />
           </label>
         </div>
+
+        <label class="field">
+          <span>From (Sender)</span>
+          <input type="text" id="input-sender" maxlength="36" placeholder="e.g. Alex" />
+        </label>
 
         <label class="field">
           <span>Hero Subtitle</span>

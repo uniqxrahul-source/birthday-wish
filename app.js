@@ -4,6 +4,7 @@
   const DEFAULTS = {
     recipient: "My Favorite Person",
     age: "25",
+    dob: "09:07:2001",
     sender: "Your Biggest Fan",
     subtitle:
       "Here is to another orbit around the sun—filled with unhurried mornings, loud laughter, and bright moments waiting just ahead.",
@@ -88,6 +89,7 @@
   const PARAM_MAP = {
     to: "recipient",
     age: "age",
+    dob: "dob",
     from: "sender",
     sub: "subtitle",
     msg: "letter"
@@ -123,11 +125,21 @@
   const page1TaskStatus = document.getElementById("page1-task-status");
   const nextFrom1Btn = document.getElementById("next-from-1");
 
-  // Page 2 Constellation DOM
-  const constellationStars = document.getElementById("constellation-stars");
-  const constellationSvg = document.getElementById("constellation-svg");
-  const constellationStatus = document.getElementById("constellation-status");
-  const resetConstellationBtn = document.getElementById("reset-constellation-btn");
+  // Page 2 Date Dial Lock DOM
+  const dateLockStatus = document.getElementById("date-lock-status");
+  const dateVault = document.getElementById("date-vault");
+  const dialDayInput = document.getElementById("dial-day-input");
+  const dialMonthInput = document.getElementById("dial-month-input");
+  const dialYearInput = document.getElementById("dial-year-input");
+  const dialCardDay = document.getElementById("dial-card-day");
+  const dialCardMonth = document.getElementById("dial-card-month");
+  const dialCardYear = document.getElementById("dial-card-year");
+  const dialDayBadge = document.getElementById("dial-day-badge");
+  const dialMonthBadge = document.getElementById("dial-month-badge");
+  const dialYearBadge = document.getElementById("dial-year-badge");
+  const peekDateBtn = document.getElementById("peek-date-btn");
+  const dateHintPill = document.getElementById("date-hint-pill");
+  const resetDateLockBtn = document.getElementById("reset-date-lock-btn");
   const nextFrom2Btn = document.getElementById("next-from-2");
 
   // Page 3 Memory Deck DOM
@@ -160,6 +172,7 @@
   const customizerForm = document.getElementById("customizer-form");
   const inputRecipient = document.getElementById("input-recipient");
   const inputAge = document.getElementById("input-age");
+  const inputDob = document.getElementById("input-dob");
   const inputSender = document.getElementById("input-sender");
   const inputSubtitle = document.getElementById("input-subtitle");
   const inputLetter = document.getElementById("input-letter");
@@ -317,12 +330,18 @@
       waShareBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     }
 
+    if (dateHintPill) {
+      const target = getDobTarget();
+      dateHintPill.textContent = `TARGET: ${String(target.day).padStart(2, "0")} : ${String(target.month).padStart(2, "0")} : ${target.year}`;
+    }
+
     document.title = `Happy Birthday, ${recipient} — Sunburst Keepsake`;
   }
 
   function syncFormFromState() {
     inputRecipient.value = state.recipient;
     inputAge.value = state.age;
+    if (inputDob) inputDob.value = state.dob || DEFAULTS.dob;
     inputSender.value = state.sender;
     inputSubtitle.value = state.subtitle;
     inputLetter.value = state.letter;
@@ -432,8 +451,37 @@
     }
   });
 
+  function resetAllStages() {
+    // Stage 1: Reset spark cards back to hidden state
+    sparkGrid.querySelectorAll(".spark-card").forEach((card) => {
+      card.classList.remove("is-revealed");
+      const label = card.querySelector(".spark-label");
+      if (label) label.textContent = "Tap to reveal";
+    });
+    updatePage1Puzzle();
+
+    // Stage 2: Reset Glowing Date Dial Lock
+    if (typeof resetDateLock === "function") {
+      resetDateLock(true);
+    }
+
+    // Stage 3: Reset Polaroid memory deck back to card 1
+    deckIndex = 0;
+    viewedMemories.clear();
+    viewedMemories.add(0);
+    renderPolaroidDeck();
+
+    // Stage 4: Reset scratch vouchers back to sealed foil
+    vouchersBuilt = false;
+    scratchedVoucherCount = 0;
+    if (vouchersList) vouchersList.innerHTML = "";
+    updatePage4Puzzle();
+  }
+
   restartJourneyBtn.addEventListener("click", () => {
     soundEngine.playBell(523.25, 0.3, 0.045);
+    resetAllStages();
+    showToast("All stages reset — enjoy the replay!");
     showPage(0);
   });
 
@@ -906,7 +954,7 @@
       page1TaskStatus.classList.add("is-complete");
       page1TaskStatus.textContent = "TASK 01 COMPLETE • NEXT STAGE UNLOCKED ✦";
       nextFrom1Btn.disabled = false;
-      nextFrom1Btn.querySelector("span").textContent = "Continue to Constellation →";
+      nextFrom1Btn.querySelector("span").textContent = "Continue to Date Lock →";
     }
   }
 
@@ -924,133 +972,168 @@
   });
 
   // ---------------------------------------------------------------------------
-  // PAGE 2: Starlight Constellation Sequence Puzzle (7 Crown Stars)
+  // PAGE 2: Glowing Birthday Date Dial Lock (Default 09 : 07 : 2001)
   // ---------------------------------------------------------------------------
-  const CONSTELLATION_POINTS = [
-    { x: 16, y: 74, note: 261.63 },
-    { x: 25, y: 34, note: 293.66 },
-    { x: 40, y: 56, note: 329.63 },
-    { x: 50, y: 18, note: 392.0 },
-    { x: 60, y: 56, note: 440.0 },
-    { x: 75, y: 34, note: 523.25 },
-    { x: 84, y: 74, note: 659.25 }
-  ];
-  let connectedStars = 0;
+  let dialValues = { day: 7, month: 5, year: 1999 };
+  let dateLockUnlocked = false;
+  let prevDialMatches = { day: false, month: false, year: false };
 
-  function updateConstellationProgress() {
-    const total = CONSTELLATION_POINTS.length;
-    if (connectedStars < total) {
-      constellationStatus.classList.remove("is-complete");
-      constellationStatus.textContent = `${connectedStars} / ${total} stars connected — tap #${connectedStars + 1} next`;
+  function normalizeDobString(raw) {
+    const t = getDobTargetFromRaw(raw);
+    return `${String(t.day).padStart(2, "0")}:${String(t.month).padStart(2, "0")}:${t.year}`;
+  }
+
+  function getDobTargetFromRaw(raw) {
+    const parts = String(raw || DEFAULTS.dob)
+      .trim()
+      .split(/[:/\-.]+/)
+      .map((p) => parseInt(p, 10));
+    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+      return {
+        day: Math.min(31, Math.max(1, parts[0])),
+        month: Math.min(12, Math.max(1, parts[1])),
+        year: Math.min(2099, Math.max(1900, parts[2]))
+      };
+    }
+    return { day: 9, month: 7, year: 2001 };
+  }
+
+  function getDobTarget() {
+    return getDobTargetFromRaw(state.dob);
+  }
+
+  function getScrambledStart(target) {
+    return {
+      day: target.day > 2 ? target.day - 2 : target.day + 2,
+      month: target.month > 2 ? target.month - 2 : target.month + 2,
+      year: target.year > 1952 ? target.year - 2 : target.year + 2
+    };
+  }
+
+  function syncDialUi(shouldCelebrate = false) {
+    if (!dialDayInput || !dialMonthInput || !dialYearInput) return;
+    const target = getDobTarget();
+
+    dialDayInput.value = String(dialValues.day).padStart(2, "0");
+    dialMonthInput.value = String(dialValues.month).padStart(2, "0");
+    dialYearInput.value = String(dialValues.year).padStart(4, "0");
+
+    const dayMatched = dialValues.day === target.day;
+    const monthMatched = dialValues.month === target.month;
+    const yearMatched = dialValues.year === target.year;
+
+    dialCardDay?.classList.toggle("is-matched", dayMatched);
+    dialCardMonth?.classList.toggle("is-matched", monthMatched);
+    dialCardYear?.classList.toggle("is-matched", yearMatched);
+
+    if (dialDayBadge) dialDayBadge.textContent = dayMatched ? "LOCKED ✓" : "ADJUST";
+    if (dialMonthBadge) dialMonthBadge.textContent = monthMatched ? "LOCKED ✓" : "ADJUST";
+    if (dialYearBadge) dialYearBadge.textContent = yearMatched ? "LOCKED ✓" : "ADJUST";
+
+    if (shouldCelebrate) {
+      if ((dayMatched && !prevDialMatches.day) || (monthMatched && !prevDialMatches.month) || (yearMatched && !prevDialMatches.year)) {
+        soundEngine.playBell(880, 0.32, 0.05);
+      }
+    }
+    prevDialMatches = { day: dayMatched, month: monthMatched, year: yearMatched };
+
+    const alignedCount = [dayMatched, monthMatched, yearMatched].filter(Boolean).length;
+    if (alignedCount < 3) {
+      dateLockUnlocked = false;
+      dateLockStatus.classList.remove("is-complete");
+      dateLockStatus.textContent = `${alignedCount} / 3 dials aligned — dial DD : MM : YYYY`;
       nextFrom2Btn.disabled = true;
-      nextFrom2Btn.querySelector("span").textContent = `Connect all ${total} stars to continue (${connectedStars}/${total})`;
+      nextFrom2Btn.querySelector("span").textContent = `Align all 3 dials to continue (${alignedCount}/3)`;
     } else {
-      constellationStatus.classList.add("is-complete");
-      constellationStatus.textContent = "Birthday Crown Constellation complete! Next stage unlocked ✦";
+      dateLockStatus.classList.add("is-complete");
+      const formattedTarget = `${String(target.day).padStart(2, "0")} : ${String(target.month).padStart(2, "0")} : ${target.year}`;
+      dateLockStatus.textContent = `Date Lock Unlocked • ${formattedTarget} ✦`;
       nextFrom2Btn.disabled = false;
       nextFrom2Btn.querySelector("span").textContent = "Continue to Memories →";
+
+      if (shouldCelebrate && !dateLockUnlocked) {
+        dateLockUnlocked = true;
+        soundEngine.playChime();
+        launchGrandFireworks();
+      }
     }
   }
 
-  function addConstellationSegment(fromIdx, toIdx, isClosing = false) {
-    const p1 = CONSTELLATION_POINTS[fromIdx];
-    const p2 = CONSTELLATION_POINTS[toIdx];
-    const svgNs = "http://www.w3.org/2000/svg";
-    const line = document.createElementNS(svgNs, "line");
-    line.setAttribute("x1", ((p1.x / 100) * 420).toFixed(1));
-    line.setAttribute("y1", ((p1.y / 100) * 260).toFixed(1));
-    line.setAttribute("x2", ((p2.x / 100) * 420).toFixed(1));
-    line.setAttribute("y2", ((p2.y / 100) * 260).toFixed(1));
-    line.setAttribute("pathLength", "1");
-    line.setAttribute("filter", "url(#star-glow)");
-    line.setAttribute(
-      "class",
-      isClosing ? "constellation-line constellation-line--closing" : "constellation-line"
-    );
-    constellationSvg.appendChild(line);
-    requestAnimationFrame(() => line.classList.add("is-drawn"));
+  function resetDateLock(hideHint = false) {
+    const target = getDobTarget();
+    dialValues = getScrambledStart(target);
+    dateLockUnlocked = false;
+    prevDialMatches = { day: false, month: false, year: false };
+    if (hideHint && dateHintPill) {
+      dateHintPill.hidden = true;
+      if (peekDateBtn) peekDateBtn.querySelector("span").textContent = "Show Target Date";
+    }
+    syncDialUi(false);
   }
 
-  function renderConstellation() {
-    if (!constellationStars || !constellationSvg) return;
-    constellationStars.innerHTML = "";
-    constellationSvg.querySelectorAll("line").forEach((line) => line.remove());
+  function stepDial(key, delta) {
+    if (key === "day") {
+      dialValues.day = ((dialValues.day - 1 + delta + 31) % 31) + 1;
+    } else if (key === "month") {
+      dialValues.month = ((dialValues.month - 1 + delta + 12) % 12) + 1;
+    } else if (key === "year") {
+      const nextYear = dialValues.year + delta;
+      dialValues.year = nextYear < 1900 ? 2099 : nextYear > 2099 ? 1900 : nextYear;
+    }
+    soundEngine.playBell(540 + delta * 40, 0.14, 0.03);
+    syncDialUi(true);
+  }
 
-    CONSTELLATION_POINTS.forEach((pt, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "star-node";
-      if (idx < connectedStars) {
-        btn.classList.add("is-lit");
-      } else if (idx === connectedStars) {
-        btn.classList.add("is-next");
+  if (dateVault) {
+    dateVault.addEventListener("click", (e) => {
+      const btn = e.target.closest(".dial-btn");
+      if (!btn) return;
+      const key = btn.dataset.dial;
+      const delta = Number(btn.dataset.delta);
+      if (key && !Number.isNaN(delta)) {
+        stepDial(key, delta);
       }
-      btn.style.left = `${pt.x}%`;
-      btn.style.top = `${pt.y}%`;
-      btn.textContent = String(idx + 1);
-      btn.dataset.starIdx = String(idx);
-      btn.setAttribute("aria-label", `Star ${idx + 1} of ${CONSTELLATION_POINTS.length}`);
-
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        handleStarTap(idx, btn);
-      });
-      constellationStars.appendChild(btn);
     });
 
-    for (let i = 1; i < connectedStars; i++) {
-      addConstellationSegment(i - 1, i);
-    }
-    if (connectedStars === CONSTELLATION_POINTS.length) {
-      addConstellationSegment(CONSTELLATION_POINTS.length - 1, 0, true);
-    }
+    const handleDialDirectInput = (key, inputEl, min, max) => {
+      if (!inputEl) return;
+      inputEl.addEventListener("change", () => {
+        const parsed = parseInt(inputEl.value.replace(/\D/g, ""), 10);
+        if (!Number.isNaN(parsed)) {
+          dialValues[key] = Math.min(max, Math.max(min, parsed));
+        }
+        syncDialUi(true);
+      });
+      inputEl.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp") {
+          e.preventDefault();
+          stepDial(key, 1);
+        } else if (e.key === "ArrowDown") {
+          e.preventDefault();
+          stepDial(key, -1);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          inputEl.blur();
+        }
+      });
+    };
 
-    updateConstellationProgress();
+    handleDialDirectInput("day", dialDayInput, 1, 31);
+    handleDialDirectInput("month", dialMonthInput, 1, 12);
+    handleDialDirectInput("year", dialYearInput, 1900, 2099);
   }
 
-  function handleStarTap(idx, btn) {
-    if (connectedStars >= CONSTELLATION_POINTS.length || idx < connectedStars) return;
-
-    if (idx !== connectedStars) {
-      btn.classList.remove("is-wrong");
-      void btn.offsetWidth;
-      btn.classList.add("is-wrong");
-      soundEngine.playBell(220, 0.18, 0.035);
-      showToast(`Tap star #${connectedStars + 1} next!`);
-      return;
-    }
-
-    const pt = CONSTELLATION_POINTS[idx];
-    btn.classList.remove("is-next", "is-wrong");
-    btn.classList.add("is-lit");
-
-    if (idx > 0) {
-      addConstellationSegment(idx - 1, idx);
-    }
-
-    connectedStars++;
-    soundEngine.playBell(pt.note, 0.5, 0.055);
-    const rect = btn.getBoundingClientRect();
-    launchBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
-
-    const nextStar = constellationStars.children[connectedStars];
-    if (nextStar) {
-      nextStar.classList.add("is-next");
-    }
-
-    if (connectedStars === CONSTELLATION_POINTS.length) {
-      addConstellationSegment(CONSTELLATION_POINTS.length - 1, 0, true);
-      soundEngine.playChime();
-      launchGrandFireworks();
-    }
-
-    updateConstellationProgress();
+  if (peekDateBtn && dateHintPill) {
+    peekDateBtn.addEventListener("click", () => {
+      const nextHidden = !dateHintPill.hidden;
+      dateHintPill.hidden = nextHidden;
+      peekDateBtn.querySelector("span").textContent = nextHidden ? "Show Target Date" : "Hide Target Date";
+    });
   }
 
-  if (resetConstellationBtn) {
-    resetConstellationBtn.addEventListener("click", () => {
-      connectedStars = 0;
-      renderConstellation();
+  if (resetDateLockBtn) {
+    resetDateLockBtn.addEventListener("click", () => {
+      resetDateLock(false);
       soundEngine.playBell(440, 0.25, 0.04);
     });
   }
@@ -1285,9 +1368,12 @@
 
   customizerForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    const nextDob = normalizeDobString(inputDob ? inputDob.value : DEFAULTS.dob);
+    const dobChanged = nextDob !== state.dob;
     state = {
       recipient: inputRecipient.value.trim() || DEFAULTS.recipient,
       age: inputAge.value.trim() || DEFAULTS.age,
+      dob: nextDob,
       sender: inputSender.value.trim() || DEFAULTS.sender,
       subtitle: inputSubtitle.value.trim() || DEFAULTS.subtitle,
       letter: inputLetter.value.trim() || DEFAULTS.letter
@@ -1295,6 +1381,7 @@
 
     syncUrlHash();
     applyStateToDOM();
+    if (dobChanged) resetDateLock(true);
     renderPolaroidDeck();
     closeDrawer();
     showToast("Personalization applied!");
@@ -1324,6 +1411,7 @@
     }
     syncFormFromState();
     applyStateToDOM();
+    resetDateLock(true);
     renderPolaroidDeck();
     drawerShareFallback.hidden = true;
     shareFallback.hidden = true;
@@ -1331,14 +1419,18 @@
   });
 
   copyLinkDrawerBtn.addEventListener("click", () => {
+    const nextDob = normalizeDobString(inputDob ? inputDob.value : DEFAULTS.dob);
+    const dobChanged = nextDob !== state.dob;
     state = {
       recipient: inputRecipient.value.trim() || DEFAULTS.recipient,
       age: inputAge.value.trim() || DEFAULTS.age,
+      dob: nextDob,
       sender: inputSender.value.trim() || DEFAULTS.sender,
       subtitle: inputSubtitle.value.trim() || DEFAULTS.subtitle,
       letter: inputLetter.value.trim() || DEFAULTS.letter
     };
     applyStateToDOM();
+    if (dobChanged) resetDateLock(true);
     renderPolaroidDeck();
     copyShareUrl("drawer");
   });
@@ -1400,7 +1492,7 @@
   injectFlourishes();
   applyStateToDOM();
   updatePage1Puzzle();
-  renderConstellation();
+  resetDateLock(true);
   renderPolaroidDeck();
   showPage(0);
   initSky();
