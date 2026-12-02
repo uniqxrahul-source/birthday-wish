@@ -123,13 +123,11 @@
   const page1TaskStatus = document.getElementById("page1-task-status");
   const nextFrom1Btn = document.getElementById("next-from-1");
 
-  // Page 2 Cake DOM
-  const candlesRow = document.getElementById("candles-row");
-  const cakeStatus = document.getElementById("cake-status");
-  const blowBtn = document.getElementById("blow-btn");
-  const micBlowBtn = document.getElementById("mic-blow-btn");
-  const relightBtn = document.getElementById("relight-btn");
-  const micHint = document.getElementById("mic-hint");
+  // Page 2 Constellation DOM
+  const constellationStars = document.getElementById("constellation-stars");
+  const constellationSvg = document.getElementById("constellation-svg");
+  const constellationStatus = document.getElementById("constellation-status");
+  const resetConstellationBtn = document.getElementById("reset-constellation-btn");
   const nextFrom2Btn = document.getElementById("next-from-2");
 
   // Page 3 Memory Deck DOM
@@ -355,10 +353,6 @@
   function showPage(targetPage) {
     const clamped = Math.max(0, Math.min(TOTAL_STORY_PAGES, targetPage));
     currentPage = clamped;
-
-    if (clamped !== 2) {
-      stopMicListening();
-    }
 
     pages.forEach((section) => {
       const pageNum = Number(section.dataset.page);
@@ -912,7 +906,7 @@
       page1TaskStatus.classList.add("is-complete");
       page1TaskStatus.textContent = "TASK 01 COMPLETE • NEXT STAGE UNLOCKED ✦";
       nextFrom1Btn.disabled = false;
-      nextFrom1Btn.querySelector("span").textContent = "Continue to Candles →";
+      nextFrom1Btn.querySelector("span").textContent = "Continue to Constellation →";
     }
   }
 
@@ -930,157 +924,136 @@
   });
 
   // ---------------------------------------------------------------------------
-  // PAGE 2: Cake & Candle Challenge (No Wish Feature)
+  // PAGE 2: Starlight Constellation Sequence Puzzle (7 Crown Stars)
   // ---------------------------------------------------------------------------
-  const CANDLE_COUNT = 5;
-  let candleLit = Array(CANDLE_COUNT).fill(true);
-  let micStream = null;
-  let micRaf = null;
-  let holdBlowTimer = null;
+  const CONSTELLATION_POINTS = [
+    { x: 16, y: 74, note: 261.63 },
+    { x: 25, y: 34, note: 293.66 },
+    { x: 40, y: 56, note: 329.63 },
+    { x: 50, y: 18, note: 392.0 },
+    { x: 60, y: 56, note: 440.0 },
+    { x: 75, y: 34, note: 523.25 },
+    { x: 84, y: 74, note: 659.25 }
+  ];
+  let connectedStars = 0;
 
-  function renderCandles() {
-    candlesRow.innerHTML = "";
-    candleLit.forEach((lit, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = lit ? "candle" : "candle is-out";
-      btn.setAttribute("aria-label", lit ? `Blow out candle ${idx + 1}` : `Candle ${idx + 1} is out`);
-      btn.innerHTML = `<span class="flame"></span><span class="smoke"></span>`;
-      btn.addEventListener("click", () => extinguishCandle(idx));
-      candlesRow.appendChild(btn);
-    });
-    updateCakeProgress();
-  }
-
-  function extinguishCandle(idx) {
-    if (!candleLit[idx]) return;
-    candleLit[idx] = false;
-    const candleEl = candlesRow.children[idx];
-    if (candleEl) {
-      candleEl.classList.add("is-out");
-      candleEl.setAttribute("aria-label", `Candle ${idx + 1} is out`);
-    }
-    soundEngine.playBell(523.25 + idx * 55, 0.35, 0.045);
-    updateCakeProgress();
-  }
-
-  function updateCakeProgress() {
-    const remaining = candleLit.filter(Boolean).length;
-    if (remaining > 0) {
-      cakeStatus.classList.remove("is-complete");
-      cakeStatus.textContent = `${remaining} ${remaining === 1 ? "candle" : "candles"} still burning...`;
-      relightBtn.hidden = true;
+  function updateConstellationProgress() {
+    const total = CONSTELLATION_POINTS.length;
+    if (connectedStars < total) {
+      constellationStatus.classList.remove("is-complete");
+      constellationStatus.textContent = `${connectedStars} / ${total} stars connected — tap #${connectedStars + 1} next`;
       nextFrom2Btn.disabled = true;
-      nextFrom2Btn.querySelector("span").textContent = `Blow out ${remaining === CANDLE_COUNT ? "all 5" : remaining} ${remaining === 1 ? "candle" : "candles"} to continue`;
+      nextFrom2Btn.querySelector("span").textContent = `Connect all ${total} stars to continue (${connectedStars}/${total})`;
     } else {
-      cakeStatus.classList.add("is-complete");
-      cakeStatus.textContent = "All 5 candles blown out! Next stage unlocked ✦";
-      relightBtn.hidden = false;
+      constellationStatus.classList.add("is-complete");
+      constellationStatus.textContent = "Birthday Crown Constellation complete! Next stage unlocked ✦";
       nextFrom2Btn.disabled = false;
       nextFrom2Btn.querySelector("span").textContent = "Continue to Memories →";
-      stopMicListening();
+    }
+  }
+
+  function addConstellationSegment(fromIdx, toIdx, isClosing = false) {
+    const p1 = CONSTELLATION_POINTS[fromIdx];
+    const p2 = CONSTELLATION_POINTS[toIdx];
+    const svgNs = "http://www.w3.org/2000/svg";
+    const line = document.createElementNS(svgNs, "line");
+    line.setAttribute("x1", ((p1.x / 100) * 420).toFixed(1));
+    line.setAttribute("y1", ((p1.y / 100) * 260).toFixed(1));
+    line.setAttribute("x2", ((p2.x / 100) * 420).toFixed(1));
+    line.setAttribute("y2", ((p2.y / 100) * 260).toFixed(1));
+    line.setAttribute("pathLength", "1");
+    line.setAttribute("filter", "url(#star-glow)");
+    line.setAttribute(
+      "class",
+      isClosing ? "constellation-line constellation-line--closing" : "constellation-line"
+    );
+    constellationSvg.appendChild(line);
+    requestAnimationFrame(() => line.classList.add("is-drawn"));
+  }
+
+  function renderConstellation() {
+    if (!constellationStars || !constellationSvg) return;
+    constellationStars.innerHTML = "";
+    constellationSvg.querySelectorAll("line").forEach((line) => line.remove());
+
+    CONSTELLATION_POINTS.forEach((pt, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "star-node";
+      if (idx < connectedStars) {
+        btn.classList.add("is-lit");
+      } else if (idx === connectedStars) {
+        btn.classList.add("is-next");
+      }
+      btn.style.left = `${pt.x}%`;
+      btn.style.top = `${pt.y}%`;
+      btn.textContent = String(idx + 1);
+      btn.dataset.starIdx = String(idx);
+      btn.setAttribute("aria-label", `Star ${idx + 1} of ${CONSTELLATION_POINTS.length}`);
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        handleStarTap(idx, btn);
+      });
+      constellationStars.appendChild(btn);
+    });
+
+    for (let i = 1; i < connectedStars; i++) {
+      addConstellationSegment(i - 1, i);
+    }
+    if (connectedStars === CONSTELLATION_POINTS.length) {
+      addConstellationSegment(CONSTELLATION_POINTS.length - 1, 0, true);
+    }
+
+    updateConstellationProgress();
+  }
+
+  function handleStarTap(idx, btn) {
+    if (connectedStars >= CONSTELLATION_POINTS.length || idx < connectedStars) return;
+
+    if (idx !== connectedStars) {
+      btn.classList.remove("is-wrong");
+      void btn.offsetWidth;
+      btn.classList.add("is-wrong");
+      soundEngine.playBell(220, 0.18, 0.035);
+      showToast(`Tap star #${connectedStars + 1} next!`);
+      return;
+    }
+
+    const pt = CONSTELLATION_POINTS[idx];
+    btn.classList.remove("is-next", "is-wrong");
+    btn.classList.add("is-lit");
+
+    if (idx > 0) {
+      addConstellationSegment(idx - 1, idx);
+    }
+
+    connectedStars++;
+    soundEngine.playBell(pt.note, 0.5, 0.055);
+    const rect = btn.getBoundingClientRect();
+    launchBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 26);
+
+    const nextStar = constellationStars.children[connectedStars];
+    if (nextStar) {
+      nextStar.classList.add("is-next");
+    }
+
+    if (connectedStars === CONSTELLATION_POINTS.length) {
+      addConstellationSegment(CONSTELLATION_POINTS.length - 1, 0, true);
       soundEngine.playChime();
       launchGrandFireworks();
     }
+
+    updateConstellationProgress();
   }
 
-  function blowNextCandle() {
-    const nextIdx = candleLit.findIndex(Boolean);
-    if (nextIdx !== -1) {
-      extinguishCandle(nextIdx);
-    }
+  if (resetConstellationBtn) {
+    resetConstellationBtn.addEventListener("click", () => {
+      connectedStars = 0;
+      renderConstellation();
+      soundEngine.playBell(440, 0.25, 0.04);
+    });
   }
-
-  function relightCandles() {
-    candleLit = Array(CANDLE_COUNT).fill(true);
-    renderCandles();
-  }
-
-  function startHoldBlow() {
-    if (candleLit.every((lit) => !lit)) return;
-    blowNextCandle();
-    clearInterval(holdBlowTimer);
-    holdBlowTimer = setInterval(() => {
-      if (candleLit.some(Boolean)) {
-        blowNextCandle();
-      } else {
-        clearInterval(holdBlowTimer);
-      }
-    }, 240);
-  }
-
-  function stopHoldBlow() {
-    clearInterval(holdBlowTimer);
-  }
-
-  blowBtn.addEventListener("pointerdown", startHoldBlow);
-  window.addEventListener("pointerup", stopHoldBlow);
-  blowBtn.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      blowNextCandle();
-    }
-  });
-  relightBtn.addEventListener("click", relightCandles);
-
-  async function toggleMicBlow() {
-    if (micStream) {
-      stopMicListening();
-      return;
-    }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showToast("Microphone access is unavailable here. Tap candles or hold the blow button!");
-      return;
-    }
-    try {
-      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      const source = audioCtx.createMediaStreamSource(micStream);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      micHint.hidden = false;
-      micBlowBtn.textContent = "Stop Mic";
-
-      let lastBlow = 0;
-      const checkVolume = () => {
-        analyser.getByteFrequencyData(data);
-        let sum = 0;
-        for (let i = 0; i < data.length; i++) sum += data[i];
-        const avg = sum / data.length;
-
-        const now = performance.now();
-        if (avg > 42 && now - lastBlow > 240) {
-          lastBlow = now;
-          blowNextCandle();
-        }
-        if (micStream && candleLit.some(Boolean)) {
-          micRaf = requestAnimationFrame(checkVolume);
-        } else {
-          stopMicListening();
-        }
-      };
-      micRaf = requestAnimationFrame(checkVolume);
-    } catch {
-      showToast("Could not access microphone—tap candles or hold the blow button instead!");
-      stopMicListening();
-    }
-  }
-
-  function stopMicListening() {
-    cancelAnimationFrame(micRaf);
-    if (micStream) {
-      micStream.getTracks().forEach((t) => t.stop());
-      micStream = null;
-    }
-    micHint.hidden = true;
-    micBlowBtn.textContent = "Use Microphone";
-  }
-
-  micBlowBtn.addEventListener("click", toggleMicBlow);
 
   // ---------------------------------------------------------------------------
   // PAGE 3: Interactive Polaroid Deck Puzzle
@@ -1427,7 +1400,7 @@
   injectFlourishes();
   applyStateToDOM();
   updatePage1Puzzle();
-  renderCandles();
+  renderConstellation();
   renderPolaroidDeck();
   showPage(0);
   initSky();

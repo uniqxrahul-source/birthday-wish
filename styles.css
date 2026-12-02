@@ -587,7 +587,7 @@ body.lock {
    ============================================================================ */
 .hero-card,
 .stage-card,
-.cake-stage,
+.constellation-stage,
 .letter-paper {
   position: relative;
   overflow: hidden;
@@ -601,7 +601,7 @@ body.lock {
 
 .hero-card > *:not(.fl),
 .stage-card > *:not(.fl),
-.cake-stage > *:not(.fl),
+.constellation-stage > *:not(.fl),
 .letter-paper > *:not(.fl):not(.sun-halo) {
   position: relative;
   z-index: 2;
@@ -854,8 +854,8 @@ body.lock {
   color: var(--ink-muted);
 }
 
-/* PAGE 2: Improved Cake Challenge (3-tier Cake, No Wish Feature) */
-.cake-stage {
+/* PAGE 2: Starlight Constellation Puzzle */
+.constellation-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -863,7 +863,7 @@ body.lock {
   text-align: center;
 }
 
-.cake-progress {
+.constellation-progress {
   padding: 0.45rem 1.05rem;
   border-radius: var(--radius-pill);
   background: #fff4e8;
@@ -874,220 +874,129 @@ body.lock {
   box-shadow: 2px 3px 0 #111111, 0 0 16px rgba(255, 106, 0, 0.25);
 }
 
-.cake-progress.is-complete {
+.constellation-progress.is-complete {
   background: #111111;
   color: var(--orange-bright);
   box-shadow: 3px 4px 0 var(--orange), 0 0 24px rgba(255, 106, 0, 0.45);
 }
 
-.cake-scene {
+.constellation-board {
   position: relative;
-  width: min(350px, 86vw);
-  padding-top: 66px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.candles-row {
-  position: relative;
-  z-index: 4;
-  display: flex;
-  justify-content: center;
-  gap: 1.4rem;
-  margin-bottom: -6px;
-}
-
-.candle {
-  position: relative;
-  width: 14px;
-  height: 52px;
-  border-radius: 6px 6px 2px 2px;
-  border: 2px solid #111111;
-  padding: 0;
-  cursor: pointer;
-  background: repeating-linear-gradient(
-    -45deg,
-    #ffffff 0px,
-    #ffffff 6px,
-    var(--orange) 6px,
-    var(--orange) 12px
-  );
-  transition: transform 0.2s ease;
-}
-
-.candle:hover {
-  transform: scale(1.1);
-}
-
-.candle::before {
-  content: "";
-  position: absolute;
-  top: -8px;
-  left: 50%;
-  width: 2px;
-  height: 8px;
-  transform: translateX(-50%);
-  background: #111111;
-}
-
-.flame {
-  position: absolute;
-  top: -31px;
-  left: 50%;
-  width: 16px;
-  height: 24px;
-  transform: translateX(-50%);
-  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
-  background: radial-gradient(circle at 50% 72%, #fff8d6 0%, #ffb02e 45%, #ff5500 100%);
-  box-shadow: 0 0 18px rgba(255, 120, 0, 0.95), 0 0 36px rgba(255, 85, 0, 0.65);
-  animation: flicker 1.1s ease-in-out infinite alternate;
-  transform-origin: bottom center;
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.candle.is-out .flame {
-  opacity: 0;
-  transform: translateX(-50%) scale(0.2);
-}
-
-.smoke {
-  position: absolute;
-  top: -30px;
-  left: 50%;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: rgba(50, 50, 50, 0.42);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.candle.is-out .smoke {
-  animation: smokeRise 1.4s ease-out forwards;
-}
-
-.cake-body {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.cake-tier {
-  position: relative;
+  width: min(520px, 100%);
+  height: clamp(235px, 38vw, 290px);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border-ink);
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 128, 28, 0.14) 0%, transparent 62%),
+    radial-gradient(rgba(255, 106, 0, 0.14) 1px, transparent 1px),
+    linear-gradient(160deg, #171513 0%, #0d0c0b 100%);
+  background-size: 100% 100%, 24px 24px, 100% 100%;
+  box-shadow: 6px 8px 0 #111111, 0 0 32px rgba(255, 106, 0, 0.28);
   overflow: hidden;
-  border: 2px solid #111111;
 }
 
-.cake-tier--top {
-  width: 56%;
-  height: 48px;
-  border-radius: 14px 14px 4px 4px;
-  background: linear-gradient(180deg, #ffa040 0%, var(--orange) 100%);
-}
-
-.cake-tier--middle {
-  width: 74%;
-  height: 54px;
-  border-radius: 12px 12px 4px 4px;
-  background: linear-gradient(180deg, #fff5eb 0%, #ffe3c7 100%);
-}
-
-.cake-tier--bottom {
-  width: 92%;
-  height: 68px;
-  border-radius: 12px 12px 10px 10px;
-  background: linear-gradient(180deg, #252525 0%, #111111 100%);
-}
-
-.icing-drip {
+.constellation-svg {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 14px;
-  background: #ffffff;
-  display: flex;
-  justify-content: space-around;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.icing-drip span {
-  width: 18px;
-  height: 20px;
-  border-radius: 0 0 12px 12px;
-  background: #ffffff;
+.constellation-line {
+  fill: none;
+  stroke: var(--orange-bright);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.icing-drip span:nth-child(even) {
-  height: 26px;
+.constellation-line.is-drawn {
+  stroke-dashoffset: 0;
 }
 
-.icing-drip--dark,
-.icing-drip--dark span {
-  background: var(--orange);
+.constellation-line--closing {
+  stroke: #ffffff;
+  stroke-opacity: 0.72;
+  stroke-dasharray: 1;
 }
 
-.icing-drip--bottom,
-.icing-drip--bottom span {
-  background: var(--orange-bright);
-}
-
-.cake-dots {
+.constellation-stars {
   position: absolute;
-  bottom: 8px;
-  left: 12%;
-  right: 12%;
-  display: flex;
-  justify-content: space-between;
+  inset: 0;
+  z-index: 2;
 }
 
-.cake-dots span {
-  width: 7px;
-  height: 7px;
+.star-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 1px solid #111111;
+  border: 2px solid #ffffff;
+  background: #1d1a17;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.22);
+  transition: transform 0.2s ease, background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-.gold-ribbon {
-  position: absolute;
-  bottom: 12px;
-  left: 0;
-  right: 0;
-  height: 8px;
-  background: linear-gradient(90deg, var(--orange), #ffd399, var(--orange));
-  box-shadow: 0 0 14px rgba(255, 106, 0, 0.7);
+.star-node:hover {
+  transform: translate(-50%, -50%) scale(1.12);
+  border-color: var(--orange-bright);
 }
 
-.cake-plate {
-  width: 104%;
-  height: 16px;
-  border-radius: 999px;
-  background: #ffffff;
-  border: 2px solid #111111;
-  box-shadow: 4px 6px 0 #111111, 0 0 24px rgba(255, 106, 0, 0.25);
+.star-node.is-next {
+  border-color: var(--orange-bright);
+  box-shadow: 0 0 0 4px rgba(255, 106, 0, 0.28), 0 0 22px rgba(255, 106, 0, 0.7);
+  animation: starPulse 1.8s ease-in-out infinite;
 }
 
-.cake-controls {
+.star-node.is-lit {
+  background: radial-gradient(circle at 35% 30%, #ffd399 0%, var(--orange) 65%, var(--orange-deep) 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(255, 106, 0, 0.95), 0 0 40px rgba(255, 140, 26, 0.55);
+  animation: none;
+}
+
+.star-node.is-wrong {
+  animation: gentleShake 0.36s ease;
+}
+
+.constellation-controls {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.75rem;
 }
 
-.cake-controls [hidden],
-.mic-hint[hidden] {
-  display: none;
-}
-
-.mic-hint {
-  margin: 0;
-  color: var(--orange-deep);
-}
-
-.cake-stage .stage-next-bar {
+.constellation-stage .stage-next-bar {
   width: 100%;
+}
+
+@keyframes starPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 3px rgba(255, 106, 0, 0.28), 0 0 18px rgba(255, 106, 0, 0.65);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 106, 0, 0.14), 0 0 28px rgba(255, 140, 26, 0.95);
+  }
+}
+
+@keyframes gentleShake {
+  0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+  25% { transform: translate(calc(-50% - 5px), -50%) rotate(-6deg); }
+  75% { transform: translate(calc(-50% + 5px), -50%) rotate(6deg); }
 }
 
 /* PAGE 3: Polaroid Memory Deck */
