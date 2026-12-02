@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Sunburst Keepsake — Happy Birthday</title>
+  <meta name="description" content="An interactive birthday keepsake with puzzles, candlelight, memories, and a personal letter." />
+  <meta name="theme-color" content="#ff6a00" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="lock">
+  <!-- Progress Bar & Ambient Canvases -->
+  <div id="progress-bar" aria-hidden="true"></div>
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+  <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating Topbar with Arrow-Only Back Switch -->
+  <header class="topbar" id="topbar" hidden>
+    <div class="topbar-left">
+      <button type="button" class="back-arrow-btn" id="back-btn" aria-label="Previous stage" title="Previous stage">
+        <span aria-hidden="true">←</span>
+      </button>
+      <div class="topbar-brand">
+        <span class="spark-dot" aria-hidden="true"></span>
+        <span class="mono-label" id="page-indicator">01 / 05</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="pill-btn" id="music-toggle" aria-pressed="false" title="Toggle ambient music">
+        <span class="btn-icon" aria-hidden="true">♪</span>
+      </button>
+      <button type="button" class="pill-btn pill-btn--accent" id="open-customizer">
+        <span class="btn-icon" aria-hidden="true">✦</span>
+        <span>Personalize</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- STAGE 0: 3D Swipeable / Clickable Keepsake Curtain -->
+  <div id="curtain" role="region" aria-label="Birthday Invitation Curtain">
+    <div class="curtain-panel" id="curtain-left">
+      <div class="curtain-cord"></div>
+    </div>
+    <div class="curtain-panel" id="curtain-right">
+      <div class="curtain-cord"></div>
+    </div>
+
+    <!-- Self-Drawing SVG Botanical/Starburst Corners -->
+    <div class="corner-ornament c-tl fl go" data-flourish aria-hidden="true"></div>
+    <div class="corner-ornament c-tr fl go" data-flourish aria-hidden="true"></div>
+    <div class="corner-ornament c-bl fl go" data-flourish aria-hidden="true"></div>
+    <div class="corner-ornament c-br fl go" data-flourish aria-hidden="true"></div>
+
+    <div id="curtain-center">
+      <div class="crest-card" id="crest-card">
+        <p class="eyebrow mono-label">SPECIAL EDITION • <span id="intro-date">TODAY</span></p>
+        <div class="crest-seal" aria-hidden="true">
+          <span id="wax-monogram">✦</span>
+        </div>
+        <span class="crest-for mono-label">FOR <span data-bind="recipientUpper">YOU</span></span>
+        <h1 class="crest-title" data-bind="recipient">My Favorite Person</h1>
+        <p class="crest-sub">A private celebration crafted in white &amp; orange glow.</p>
+        <button type="button" class="primary-btn crest-open-btn" id="open-btn">
+          <span>Open Celebration</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <div class="swipe-hint mono-label">OR SWIPE CURTAINS APART ↔</div>
+      </div>
+    </div>
+  </div>
+
+  <main id="app" class="app-shell">
+    <!-- STAGE 1: Kinetic Blur-Reveal Hero, Date Tile & 4-Spark Puzzle -->
+    <section class="page-view hero-section container" id="page-1" data-page="1" aria-labelledby="hero-heading" hidden>
+      <div class="hero-card">
+        <div class="fl corner-card tl" data-flourish aria-hidden="true"></div>
+        <div class="fl corner-card br" data-flourish aria-hidden="true"></div>
+
+        <div class="hero-meta">
+          <span class="badge-pill mono-label">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            CHAPTER <span data-bind="age">25</span> • CELEBRATION
+          </span>
+        </div>
+
+        <h1 class="hero-title" id="hero-heading">
+          <span class="blur-word" style="transition-delay: 0.15s">Happy</span>
+          <span class="blur-word" style="transition-delay: 0.35s">Birthday,</span>
+          <span class="highlight-name blur-word" style="transition-delay: 0.6s" data-bind="recipient">My Favorite Person</span><span class="blur-word" style="transition-delay: 0.75s">.</span>
+        </h1>
+
+        <p class="hero-subtitle" data-bind="subtitle">
+          Here is to another orbit around the sun—filled with unhurried mornings, loud laughter,
+          and bright moments waiting just ahead.
+        </p>
+
+        <!-- Interactive 3D Birthday Date Showcase -->
+        <div class="date-strip" id="date-strip">
+          <div class="date-counter" id="date-counter">02</div>
+          <div class="date-meta">
+            <span class="mono-label" id="date-month-label">DECEMBER 2026</span>
+            <strong>Your Day to Shine</strong>
+          </div>
+        </div>
+
+        <div class="task-banner mono-label" id="page1-task-status">
+          TASK 01 • TAP ALL 4 CARDS TO UNLOCK NEXT STAGE (0 / 4)
+        </div>
+
+        <div class="spark-grid" id="spark-grid" aria-label="Unlock all four birthday cards">
+          <button type="button" class="spark-card" data-message="Endless curiosity &amp; bold adventures">
+            <span class="spark-glyph">☀</span>
+            <span class="spark-label">Tap to reveal</span>
+          </button>
+          <button type="button" class="spark-card" data-message="Peace that stays even on busy days">
+            <span class="spark-glyph">☾</span>
+            <span class="spark-label">Tap to reveal</span>
+          </button>
+          <button type="button" class="spark-card" data-message="Laughter that hurts your cheeks">
+            <span class="spark-glyph">★</span>
+            <span class="spark-label">Tap to reveal</span>
+          </button>
+          <button type="button" class="spark-card" data-message="Dreams turning quietly into plans">
+            <span class="spark-glyph">❖</span>
+            <span class="spark-label">Tap to reveal</span>
+          </button>
+        </div>
+
+        <p class="tap-hint mono-label">TAP ANYWHERE ON SCREEN FOR FIREWORKS ✦</p>
+
+        <div class="stage-next-bar">
+          <button type="button" class="primary-btn stage-next-btn" id="next-from-1" data-next-page="2" disabled>
+            <span>Unlock all 4 cards to continue (0/4)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 2: 3-Tier Cake & Candle Challenge (No Wish Feature) -->
+    <section class="page-view cake-section container" id="page-2" data-page="2" aria-labelledby="cake-heading" hidden>
+      <div class="cake-stage">
+        <div class="fl stage-emblem" aria-hidden="true">
+          <svg viewBox="0 0 120 80">
+            <path pathLength="1" d="M20 56h80M28 56V38h64v18M40 38V24h40v14" />
+            <path pathLength="1" d="M60 8c5 5 4 12 0 15-4-3-5-10 0-15z" />
+            <circle pathLength="1" cx="60" cy="47" r="3" />
+          </svg>
+        </div>
+
+        <div class="section-header">
+          <span class="mono-label section-kicker">STAGE 02 / CANDLE CHALLENGE</span>
+          <h2 id="cake-heading">Blow out every candle to unlock the next stage</h2>
+          <p class="section-desc">
+            Tap each flickering candle, press &amp; hold the blow button, or blow into your microphone.
+          </p>
+        </div>
+
+        <div class="cake-progress" id="cake-status" aria-live="polite">
+          5 candles still burning...
+        </div>
+
+        <div class="cake-scene" id="cake-scene">
+          <div class="candles-row" id="candles-row"></div>
+          <div class="cake-body" aria-hidden="true">
+            <div class="cake-tier cake-tier--top">
+              <div class="icing-drip">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="cake-dots">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="cake-tier cake-tier--middle">
+              <div class="icing-drip icing-drip--dark">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="cake-tier cake-tier--bottom">
+              <div class="icing-drip icing-drip--bottom">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div class="gold-ribbon"></div>
+            </div>
+            <div class="cake-plate"></div>
+          </div>
+        </div>
+
+        <div class="cake-controls">
+          <button type="button" class="primary-btn" id="blow-btn">
+            <span>Hold to Blow Candles</span>
+          </button>
+          <button type="button" class="secondary-btn" id="mic-blow-btn">
+            <span>Use Microphone</span>
+          </button>
+          <button type="button" class="ghost-btn" id="relight-btn" hidden>
+            <span>Relight Candles</span>
+          </button>
+        </div>
+        <p class="mic-hint mono-label" id="mic-hint" hidden>
+          Listening... gently blow toward your mic!
+        </p>
+
+        <div class="stage-next-bar">
+          <button type="button" class="primary-btn stage-next-btn" id="next-from-2" data-next-page="3" disabled>
+            <span>Blow out all 5 candles to continue</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 3: Polaroid Memory Stack with Line-Drawn SVG Art -->
+    <section class="page-view memory-section container" id="page-3" data-page="3" aria-labelledby="keepsakes-heading" hidden>
+      <div class="stage-card stage-card--split">
+        <div class="stage-copy">
+          <span class="mono-label section-kicker">STAGE 03 / MEMORY STACK</span>
+          <h2 id="keepsakes-heading">Flip through every memory card</h2>
+          <p class="section-desc">
+            Tap the top Polaroid or press Next Memory to inspect all 4 cards—or upload your own photo inside Personalize.
+          </p>
+
+          <div class="task-banner mono-label" id="page3-task-status">
+            VIEWED 1 / 4 MEMORIES
+          </div>
+
+          <div class="deck-controls">
+            <button type="button" class="secondary-btn" id="next-card-btn">
+              <span>Next Memory</span>
+              <span aria-hidden="true">↻</span>
+            </button>
+            <span class="mono-label deck-counter" id="deck-counter">01 / 04</span>
+          </div>
+
+          <div class="stage-next-bar stage-next-bar--left">
+            <button type="button" class="primary-btn stage-next-btn" id="next-from-3" data-next-page="4" disabled>
+              <span>View all 4 memories to continue (1/4)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="polaroid-stage">
+          <div class="polaroid-deck" id="polaroid-deck" role="region" aria-label="Interactive photo memory stack">
+            <!-- Cards populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 4: Scratch-Off Glowing Orange Vouchers -->
+    <section class="page-view vouchers-section container" id="page-4" data-page="4" aria-labelledby="vouchers-heading" hidden>
+      <div class="stage-card">
+        <div class="section-header">
+          <span class="mono-label section-kicker">STAGE 04 / BIRTHDAY VOUCHERS</span>
+          <h2 id="vouchers-heading">Scratch all 3 cards to unlock the final letter</h2>
+          <p class="section-desc">
+            Rub the glowing orange foil with your cursor or finger to reveal every birthday treat.
+          </p>
+        </div>
+
+        <div class="task-banner mono-label" id="page4-task-status">
+          SCRATCHED 0 / 3 CARDS
+        </div>
+
+        <div class="vouchers-list" id="vouchers-list">
+          <!-- Scratch-off cards populated by JS -->
+        </div>
+
+        <div class="stage-next-bar">
+          <button type="button" class="primary-btn stage-next-btn" id="next-from-4" data-next-page="5" disabled>
+            <span>Scratch all 3 cards to continue (0/3)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STAGE 5: Rising Sun Glow Letter & Share Finale -->
+    <section class="page-view letter-section container" id="page-5" data-page="5" aria-labelledby="letter-heading" hidden>
+      <div class="letter-paper">
+        <div class="sun-halo" aria-hidden="true"></div>
+        <div class="fl corner-card tl" data-flourish aria-hidden="true"></div>
+        <div class="fl corner-card tr" data-flourish aria-hidden="true"></div>
+
+        <div class="letter-header">
+          <span class="mono-label letter-stamp">FINAL CHAPTER • BIRTHDAY EDITION</span>
+          <span class="letter-seal-mini" aria-hidden="true">✦</span>
+        </div>
+
+        <h2 class="letter-salutation" id="letter-heading">
+          Dear <span data-bind="recipient">My Favorite Person</span>,
+        </h2>
+
+        <div class="letter-body" id="letter-body" data-bind="letter"></div>
+
+        <div class="letter-footer">
+          <div class="signature-block">
+            <span class="mono-label">WITH LOVE &amp; CHEERS,</span>
+            <p class="signature-name" data-bind="sender">Your Biggest Fan</p>
+          </div>
+          <div class="letter-actions">
+            <a class="secondary-btn" id="wa-share-btn" target="_blank" rel="noopener">
+              <span>Share on WhatsApp</span>
+            </a>
+            <button type="button" class="primary-btn" id="share-btn">
+              <span>Copy Shareable Link</span>
+            </button>
+            <button type="button" class="ghost-btn" id="restart-journey-btn">
+              <span>Replay ↺</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="share-fallback" id="share-fallback" hidden>
+          <span class="mono-label">SHAREABLE LINK READY:</span>
+          <div class="share-fallback-row">
+            <input type="text" id="share-url-output" readonly aria-label="Shareable birthday link" />
+            <button type="button" class="secondary-btn" id="manual-copy-btn">Copy</button>
+          </div>
+          <p class="share-local-note" id="share-local-note" hidden></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Personalization Drawer -->
+  <aside class="drawer-backdrop" id="customizer-backdrop" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-head">
+        <div>
+          <span class="mono-label section-kicker">STUDIO</span>
+          <h2 id="drawer-title">Personalize this Keepsake</h2>
+        </div>
+        <button type="button" class="icon-close" id="close-customizer" aria-label="Close personalization panel">✕</button>
+      </div>
+
+      <form class="drawer-form" id="customizer-form">
+        <label class="field">
+          <span>Recipient Name</span>
+          <input type="text" id="input-recipient" maxlength="36" placeholder="e.g. Amit Kumar" />
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            <span>Age / Chapter</span>
+            <input type="text" id="input-age" maxlength="6" placeholder="e.g. 25" />
+          </label>
+          <label class="field">
+            <span>From (Sender)</span>
+            <input type="text" id="input-sender" maxlength="36" placeholder="e.g. Alex" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Hero Subtitle</span>
+          <textarea id="input-subtitle" rows="2" maxlength="220"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Personal Letter</span>
+          <textarea id="input-letter" rows="5" maxlength="900"></textarea>
+        </label>
+
+        <label class="field">
+          <span>Add a Custom Photo to the Memory Deck (local preview)</span>
+          <input type="file" id="input-photo" accept="image/*" />
+        </label>
+
+        <div class="drawer-actions">
+          <button type="submit" class="primary-btn">Apply Changes</button>
+          <button type="button" class="secondary-btn" id="copy-link-drawer">Copy Personalized URL</button>
+          <button type="button" class="ghost-btn" id="reset-defaults">Reset</button>
+        </div>
+
+        <div class="share-fallback" id="drawer-share-fallback" hidden>
+          <span class="mono-label">PERSONALIZED URL:</span>
+          <div class="share-fallback-row">
+            <input type="text" id="drawer-url-output" readonly aria-label="Personalized birthday link" />
+            <button type="button" class="secondary-btn" id="drawer-manual-copy-btn">Copy</button>
+          </div>
+          <p class="share-local-note" id="drawer-share-local-note" hidden></p>
+        </div>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
